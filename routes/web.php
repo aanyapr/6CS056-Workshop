@@ -1,17 +1,41 @@
 
 <?php
 
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\StudentController;
-use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => redirect('/students'));
+/* ---------- HOME ---------- */
 
-/* ---------- STUDENTS ---------- */
+Route::get('/', function () {
+    return redirect('/students');
+});
 
-Route::resource('students', StudentController::class);
+/* ---------- GUEST ROUTES ---------- */
 
+Route::middleware('guest')->group(function () {
 
-/* ---------- COURSES ---------- */
+    Route::get('/login', [AuthController::class, 'showLogin'])
+        ->name('login');
 
-Route::resource('courses', CourseController::class);
+    Route::post('/login', [AuthController::class, 'login']);
+
+    Route::get('/register', [AuthController::class, 'showRegister']);
+
+    Route::post('/register', [AuthController::class, 'register']);
+
+});
+
+/* ---------- AUTHENTICATED ROUTES ---------- */
+
+Route::middleware('auth')->group(function () {
+
+    Route::post('/logout', [AuthController::class, 'logout'])
+        ->name('logout');
+
+    Route::resource('students', StudentController::class);
+
+    Route::resource('courses', CourseController::class);
+
+});
