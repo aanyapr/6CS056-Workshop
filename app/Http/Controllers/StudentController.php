@@ -8,11 +8,54 @@ use Illuminate\Validation\Rule;
 
 class StudentController extends Controller
 {
+    // Display the student page only.
     public function index()
     {
-        $students = Student::all();
+        return view('student.list');
+    }
 
-        return view('student.list', compact('students'));
+    // Load, search and paginate students.
+    public function data(Request $request)
+    {
+        // Get the search term.
+        $search = $request->input('search', '');
+
+        // Get the requested page.
+        $page = max(1, (int) $request->input('page', 1));
+
+        // Set students per page.
+        $perPage = 10;
+
+        // Create the student query.
+        $query = Student::query();
+
+        // Apply search condition if search term exists.
+        if ($search !== '') {
+            $query->where('name', 'like', '%' . $search . '%');
+        }
+
+        // Get total number of matching students.
+        $totalStudents = $query->count();
+
+        // Calculate the last page.
+        $lastPage = max(1, (int) ceil($totalStudents / $perPage));
+
+        // Make sure requested page does not exceed last page.
+        $page = min($page, $lastPage);
+
+        // Get students for the requested page.
+        $students = $query
+            ->orderBy('id')
+            ->skip(($page - 1) * $perPage)
+            ->take($perPage)
+            ->get();
+
+        // Return students and pagination information as JSON.
+        return response()->json([
+            'students' => $students,
+            'current_page' => $page,
+            'last_page' => $lastPage,
+        ]);
     }
 
     public function show(Student $student)
